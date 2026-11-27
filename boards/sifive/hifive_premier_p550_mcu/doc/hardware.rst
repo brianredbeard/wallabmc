@@ -149,25 +149,11 @@ SOM reset control (PD5 output, PD6 input)
      - LOW
      - SOM reset status feedback. Goes low when SOM is in reset. Can be used to confirm reset completed or detect SoC-initiated resets.
 
-**Implementation**: Add ``reset-gpio`` alias in the overlay pointing to a new
-GPIO node for PD5 (active-low). The existing ``power_reset()`` in ``power.c``
-already supports this alias and will pulse it for 1 second. PD6 could
-optionally be used to confirm reset state or detect SoC-initiated resets.
-
-.. code-block:: dts
-
-   /* In the DTS gpio_keys node: */
-   som_reset: som_reset {
-       gpios = <&gpiod 5 GPIO_ACTIVE_LOW>;
-       label = "SOM_RESET";
-   };
-   som_rst_detect: som_rst_detect {
-       gpios = <&gpiod 6 GPIO_ACTIVE_LOW>;
-       label = "SOM_RST_DETECT";
-   };
-
-   /* In the overlay aliases: */
-   reset-gpio = &som_reset;
+The application uses ``reset-gpio-1`` (``som_reset``) for a one-second
+warm reset. PD5 shares KEY_RESET_N with the front-panel reset switch and
+J55 through R290 (sheet 23). The output is open-drain. During BMC startup
+and between pulses the MCU releases the line. ``som_rst_detect`` exposes
+PD6 for reset feedback.
 
 Power-good monitoring (PE5)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -648,7 +634,6 @@ Feature implementation priority
 
 Recommended order based on impact and complexity:
 
-#. **SOM reset** (PD5) - add DTS node + alias, existing ``power_reset()`` handles it
 #. **Power-good monitoring** (PE5) - sample the input to confirm power state
 #. **Front panel LEDs** (PD10/PD11) - simple GPIO output, track power state
 #. **Power button** (PA12) - GPIO interrupt, triggers power on/off
